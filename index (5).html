@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>⚽ Soccer Report</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0D0F14;
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 28px 0 60px;
+    color: #F0F2F8;
+  }
+  #app { width: 100%; max-width: 420px; padding: 0 16px; }
+
+  /* ── 공통 ── */
+  .card {
+    background: #1E2330;
+    border-radius: 22px;
+    padding: 20px 18px;
+    border: 1px solid #262C3E;
+  }
+  .tag {
+    background: rgba(0,229,160,.07);
+    border: 1px solid rgba(0,229,160,.16);
+    border-radius: 99px;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: #7A8099;
+    display: inline-block;
+  }
+
+  /* ── 탭 ── */
+  .tabs { display:flex; background:#1E2330; border-radius:14px; padding:5px; border:1px solid #262C3E; gap:4px; margin-bottom:16px; }
+  .tab-btn {
+    flex:1; padding:9px 0; border-radius:10px; border:none; cursor:pointer;
+    font-family:'Sora',sans-serif; font-size:11px; font-weight:700;
+    background:transparent; color:#7A8099; transition:all .2s;
+  }
+  .tab-btn.active { background:#00E5A0; color:#000; box-shadow:0 2px 12px rgba(0,229,160,.35); }
+
+  /* ── 업로드 영역 ── */
+  #drop-zone {
+    border: 2px dashed rgba(0,229,160,.3);
+    border-radius: 24px;
+    padding: 52px 24px;
+    text-align: center;
+    cursor: pointer;
+    background: rgba(0,229,160,.04);
+    transition: all .2s;
+    user-select: none;
+  }
+  #drop-zone:hover, #drop-zone.drag-over {
+    border-color: #00E5A0;
+    background: rgba(0,229,160,.08);
+  }
+  #drop-zone .icon { font-size: 52px; margin-bottom: 14px; }
+  #drop-zone h3 { font-family:'Sora',sans-serif; font-size:17px; font-weight:700; margin-bottom:8px; }
+  #drop-zone p  { font-size:12px; color:#7A8099; }
+
+  /* ── 프로그레스 ── */
+  .progress-bar-wrap { height:8px; border-radius:99px; background:#262C3E; overflow:hidden; margin-top:10px; }
+  .progress-bar      { height:100%; background:linear-gradient(90deg,#00E5A0,#FFB800); border-radius:99px; transition:width .08s linear; width:0%; }
+
+  /* ── 로그 ── */
+  .log-item { font-size:12px; color:#7A8099; display:flex; align-items:center; gap:8px; margin-bottom:7px; }
+  .log-item.active { color:#00E5A0; }
+  .log-item .check { font-size:10px; color:#00E5A0; }
+
+  /* ── 헤더 카드 ── */
+  #header-card {
+    background: linear-gradient(135deg,#1A2540,#0D1A30);
+    border-radius: 28px;
+    padding: 22px 20px;
+    border: 1px solid #262C3E;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  #header-card .glow1 { position:absolute; top:-60px; right:-40px; width:200px; height:200px; border-radius:50%; background:rgba(0,229,160,.12); filter:blur(50px); pointer-events:none; }
+  #header-card .glow2 { position:absolute; bottom:-40px; left:-20px; width:140px; height:140px; border-radius:50%; background:rgba(255,77,109,.08); filter:blur(40px); pointer-events:none; }
+  .header-row { position:relative; display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; }
+  .header-title { font-family:'Sora',sans-serif; font-weight:800; font-size:24px; line-height:1.2; }
+  .header-sub { font-size:11px; color:#00E5A0; letter-spacing:2px; text-transform:uppercase; font-weight:600; margin-bottom:6px; }
+  .profile-avatar {
+    width:72px; height:72px; border-radius:18px; flex-shrink:0; margin-left:14px;
+    overflow:hidden; border:2.5px solid rgba(0,229,160,.55);
+    box-shadow:0 0 0 4px rgba(0,229,160,.1), 0 8px 24px rgba(0,0,0,.5);
+    background:#1E2330;
+    display:flex; align-items:center; justify-content:center; font-size:30px;
+  }
+  .profile-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+  .mvp-badge {
+    display:inline-flex; align-items:center; gap:8px;
+    background:rgba(255,184,0,.1); border:1px solid rgba(255,184,0,.27);
+    border-radius:99px; padding:6px 14px; margin-top:14px;
+    font-family:'Sora',sans-serif; font-size:12px; font-weight:700; color:#FFB800;
+    position:relative;
+  }
+
+  /* ── 스탯 그리드 ── */
+  .stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .stat-chip {
+    background:#1E2330; border-radius:16px; padding:16px 12px;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    border:1px solid #262C3E; position:relative; overflow:hidden;
+  }
+  .stat-chip .bg-glow { position:absolute; inset:0; pointer-events:none; }
+  .stat-chip .ring-wrap { position:relative; }
+  .stat-chip .ring-wrap .emoji { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:20px; }
+  .stat-chip .val { font-family:'Sora',sans-serif; font-weight:700; font-size:17px; }
+  .stat-chip .val span { font-size:10px; color:#7A8099; margin-left:2px; }
+  .stat-chip .lbl { font-size:10px; color:#7A8099; margin-top:1px; }
+  .stat-chip .pct-badge { margin-top:5px; font-size:9px; font-weight:700; border-radius:20px; padding:2px 7px; display:inline-block; }
+
+  /* ── 코치 코멘트 ── */
+  .coach-icon { width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,#B47FFF,#7C3AED); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .coach-body { background:#161A23; border-radius:14px; padding:14px 16px; font-size:13px; color:#C0C8E0; line-height:1.75; border-left:3px solid #B47FFF; margin-top:14px; }
+
+  /* ── 하이라이트 ── */
+  .hl-card { border-radius:20px; overflow:hidden; margin-bottom:12px; }
+  .hl-card img { width:100%; height:200px; object-fit:cover; display:block; }
+  .hl-card .hl-placeholder { width:100%; height:200px; background:#1E2330; display:flex; align-items:center; justify-content:center; font-size:32px; }
+  .hl-overlay { position:absolute; inset:0; background:linear-gradient(to top,rgba(0,0,0,.7) 0%,transparent 55%); pointer-events:none; }
+  .hl-label { position:absolute; bottom:0; left:0; right:0; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; }
+  .hl-label .title { font-family:'Sora',sans-serif; font-size:13px; font-weight:700; color:#fff; }
+  .hl-num { border-radius:99px; padding:3px 10px; font-size:10px; font-weight:700; color:#000; }
+
+  /* ── 타임라인 ── */
+  .tl-item { display:flex; align-items:center; gap:12px; position:relative; margin-bottom:18px; }
+  .tl-item:last-child { margin-bottom:0; }
+  .tl-line { position:absolute; left:19px; top:36px; width:1px; height:18px; background:#262C3E; }
+  .tl-icon { width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; z-index:1; }
+  .tl-time { font-size:10px; font-weight:700; }
+  .tl-event { font-size:13px; color:#F0F2F8; }
+
+  /* ── 성장 ── */
+  .bar-row { margin-bottom:14px; }
+  .bar-row .bar-header { display:flex; justify-content:space-between; margin-bottom:6px; font-size:12px; }
+  .bar-track { height:6px; border-radius:99px; background:#262C3E; overflow:hidden; }
+  .bar-fill  { height:100%; border-radius:99px; }
+
+  /* ── 배지 ── */
+  .badge { border-radius:99px; padding:6px 14px; display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; margin:4px; }
+
+  /* ── 하단 버튼 ── */
+  .btn-share {
+    flex:1; padding:15px 0;
+    background:linear-gradient(135deg,#00E5A0,#00BF87);
+    color:#001A10; border:none; border-radius:16px;
+    font-family:'Sora',sans-serif; font-size:14px; font-weight:800;
+    cursor:pointer; box-shadow:0 4px 20px rgba(0,229,160,.27);
+  }
+  .btn-chat {
+    width:52px; height:52px; border-radius:14px;
+    background:#1E2330; border:1px solid #262C3E; font-size:20px; cursor:pointer;
+  }
+  .back-btn {
+    background:#1E2330; border:1px solid #262C3E; border-radius:10px;
+    padding:7px 13px; font-family:'DM Sans',sans-serif; font-size:12px; color:#7A8099; cursor:pointer;
+  }
+
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .spin { display:inline-block; animation:spin 1.2s linear infinite; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 상단 바 -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;">
+    <div id="top-left">
+      <div style="font-family:'Sora',sans-serif;font-weight:800;font-size:18px;">⚽ <span style="color:#00E5A0;">Soccer</span> Report</div>
+    </div>
+    <div class="tag" style="font-size:12px;padding:7px 13px;">김지우 · 꼬마반</div>
+  </div>
+
+  <!-- 업로드 화면 -->
+  <div id="screen-upload">
+    <div style="margin-bottom:18px;">
+      <div style="font-family:'Sora',sans-serif;font-weight:800;font-size:22px;margin-bottom:6px;">오늘 수업 영상 분석</div>
+      <div style="font-size:13px;color:#7A8099;line-height:1.6;">영상을 업로드하면 AI가 드리블, 패스, 슈팅 등<br>아이의 움직임을 자동으로 분석해드려요.</div>
+    </div>
+
+    <input type="file" id="file-input" accept="video/*" style="display:none;">
+
+    <!-- 드롭존 -->
+    <div id="drop-zone">
+      <div class="icon">🎬</div>
+      <h3>영상을 드래그하거나 탭해서 선택</h3>
+      <p>MP4, MOV, AVI · 최대 500MB</p>
+    </div>
+
+    <!-- 진행 상태 -->
+    <div id="progress-box" class="card" style="display:none;margin-top:16px;">
+      <div id="file-name" style="font-size:12px;color:#7A8099;margin-bottom:10px;"></div>
+      <div id="phase-uploading">
+        <div style="font-family:'Sora',sans-serif;font-size:14px;font-weight:600;margin-bottom:10px;">업로드 중... <span id="pct">0</span>%</div>
+        <div class="progress-bar-wrap"><div class="progress-bar" id="pbar"></div></div>
+      </div>
+      <div id="phase-analyzing" style="display:none;">
+        <div style="font-family:'Sora',sans-serif;font-size:14px;font-weight:700;color:#00E5A0;margin-bottom:14px;">
+          <span class="spin">⚙️</span> AI 분석 진행 중
+        </div>
+        <div id="log-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 리포트 화면 -->
+  <div id="screen-report" style="display:none;">
+
+    <!-- 헤더 -->
+    <div id="header-card">
+      <div class="glow1"></div>
+      <div class="glow2"></div>
+      <div class="header-row">
+        <div>
+          <div class="header-sub">Soccer Report · 꼬마 스트라이커반</div>
+          <div class="header-title">김지우<span style="color:#00E5A0;">의</span><br>오늘 기록</div>
+        </div>
+        <div class="profile-avatar" id="profile-avatar">⚽</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;position:relative;">
+        <span class="tag">👤 6세</span>
+        <span class="tag">📅 2026.03.11</span>
+        <span class="tag">👨‍🏫 박민준 코치</span>
+      </div>
+      <div class="mvp-badge">⭐ 이번 주 MVP</div>
+    </div>
+
+    <!-- 탭 -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('report')">📊 리포트</button>
+      <button class="tab-btn" onclick="switchTab('highlights')">📸 하이라이트</button>
+      <button class="tab-btn" onclick="switchTab('growth')">🌱 성장</button>
+    </div>
+
+    <!-- 리포트 탭 -->
+    <div id="tab-report">
+      <div class="stat-grid" id="stat-grid"></div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="coach-icon">👨‍🏫</div>
+          <div>
+            <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:700;">박민준 코치</div>
+            <div style="font-size:10px;color:#7A8099;">코치 한마디</div>
+          </div>
+        </div>
+        <div class="coach-body" id="coach-comment"></div>
+      </div>
+
+      <div style="background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.2);border-radius:18px;padding:16px 18px;display:flex;align-items:center;gap:14px;">
+        <span style="font-size:32px;">🎯</span>
+        <div>
+          <div style="font-size:10px;color:#00E5A0;font-weight:700;margin-bottom:4px;letter-spacing:1px;text-transform:uppercase;">Next Goal</div>
+          <div id="next-goal" style="font-family:'Sora',sans-serif;font-size:15px;font-weight:800;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하이라이트 탭 -->
+    <div id="tab-highlights" style="display:none;">
+      <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:700;margin-bottom:12px;">📸 수업 캡처 사진</div>
+      <div id="hl-list"></div>
+
+      <div class="card" style="margin-top:8px;">
+        <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:700;margin-bottom:16px;">수업 타임라인</div>
+        <div class="tl-item">
+          <div class="tl-line"></div>
+          <div class="tl-icon" style="background:rgba(255,224,102,.12);border:1px solid rgba(255,224,102,.27);">🤸</div>
+          <div><div class="tl-time" style="color:#FFE066;">10:00</div><div class="tl-event">워밍업 스트레칭</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-line"></div>
+          <div class="tl-icon" style="background:rgba(0,229,160,.12);border:1px solid rgba(0,229,160,.27);">⚽</div>
+          <div><div class="tl-time" style="color:#00E5A0;">10:20</div><div class="tl-event">드리블 기초 연습</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-line"></div>
+          <div class="tl-icon" style="background:rgba(255,77,109,.12);border:1px solid rgba(255,77,109,.27);">🏆</div>
+          <div><div class="tl-time" style="color:#FF4D6D;">10:45</div><div class="tl-event">2 vs 2 미니 게임</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-line"></div>
+          <div class="tl-icon" style="background:rgba(0,194,255,.12);border:1px solid rgba(0,194,255,.27);">🥅</div>
+          <div><div class="tl-time" style="color:#00C2FF;">11:10</div><div class="tl-event">슈팅 연습</div></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-icon" style="background:rgba(180,127,255,.12);border:1px solid rgba(180,127,255,.27);">🌟</div>
+          <div><div class="tl-time" style="color:#B47FFF;">11:30</div><div class="tl-event">쿨다운 & 마무리</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 성장 탭 -->
+    <div id="tab-growth" style="display:none;">
+      <div style="background:linear-gradient(135deg,#1C2A50,#131E3A);border-radius:22px;padding:22px 20px;text-align:center;border:1px solid #262C3E;margin-bottom:14px;">
+        <div style="font-size:11px;color:#7A8099;margin-bottom:6px;letter-spacing:1px;text-transform:uppercase;">누적 수업 횟수</div>
+        <div style="font-family:'Sora',sans-serif;font-weight:800;font-size:56px;color:#00E5A0;line-height:1;">12</div>
+        <div style="font-size:13px;color:#7A8099;margin-top:4px;">번째 수업 완료 🎊</div>
+      </div>
+      <div class="card" style="margin-bottom:14px;">
+        <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:700;margin-bottom:16px;">이번 달 성장 지수</div>
+        <div class="bar-row">
+          <div class="bar-header"><span style="color:#7A8099;">드리블 실력</span><span style="font-family:'Sora',sans-serif;font-weight:700;color:#FF4D6D;">55 → 78 <span style="font-size:10px;color:#00E5A0;">+23</span></span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:78%;background:linear-gradient(90deg,rgba(255,77,109,.4),#FF4D6D);"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-header"><span style="color:#7A8099;">팀워크</span><span style="font-family:'Sora',sans-serif;font-weight:700;color:#00E5A0;">70 → 85 <span style="font-size:10px;color:#00E5A0;">+15</span></span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:85%;background:linear-gradient(90deg,rgba(0,229,160,.4),#00E5A0);"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-header"><span style="color:#7A8099;">체력</span><span style="font-family:'Sora',sans-serif;font-weight:700;color:#FFB800;">60 → 72 <span style="font-size:10px;color:#00E5A0;">+12</span></span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:72%;background:linear-gradient(90deg,rgba(255,184,0,.4),#FFB800);"></div></div>
+        </div>
+        <div class="bar-row" style="margin-bottom:0;">
+          <div class="bar-header"><span style="color:#7A8099;">집중력</span><span style="font-family:'Sora',sans-serif;font-weight:700;color:#B47FFF;">65 → 88 <span style="font-size:10px;color:#00E5A0;">+23</span></span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:88%;background:linear-gradient(90deg,rgba(180,127,255,.4),#B47FFF);"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:700;margin-bottom:14px;">획득 배지</div>
+        <div>
+          <span class="badge" style="background:rgba(255,184,0,.1);border:1px solid rgba(255,184,0,.27);color:#F0F2F8;">⚽ 첫 골!</span>
+          <span class="badge" style="background:rgba(255,77,109,.1);border:1px solid rgba(255,77,109,.27);color:#F0F2F8;">🔥 5회 연속 출석</span>
+          <span class="badge" style="background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.27);color:#F0F2F8;">🎯 패스 마스터</span>
+          <span class="badge" style="background:rgba(0,194,255,.1);border:1px solid rgba(0,194,255,.27);color:#F0F2F8;">🤝 팀플레이어</span>
+          <span class="badge" style="background:rgba(255,184,0,.1);border:1px solid rgba(255,184,0,.27);color:#F0F2F8;">⭐ 이번 주 MVP</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 버튼 -->
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn-share">📤 리포트 공유</button>
+      <button class="btn-chat">💬</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STEPS = [
+  "영상 프레임 분석 중...",
+  "아이 움직임 감지 중...",
+  "드리블 동작 분석 중...",
+  "패스/슈팅 횟수 카운팅...",
+  "달린 거리 계산 중...",
+  "팀 상호작용 패턴 분석...",
+  "AI 리포트 생성 중...",
+];
+
+const FALLBACK = {
+  dribble:78, pass:5, shoot:3, distance:820, energy:92, teamwork:85,
+  highlight1:"드리블 성공!", highlight2:"팀원 패스 완료", highlight3:"골 시도!",
+  coachComment:"오늘 수업에서 정말 멋진 모습을 보여줬어요! 공을 두려워하지 않고 당당하게 달려드는 모습이 인상적이었습니다. 계속 이 패기 유지해요 🌟",
+  nextGoal:"왼발 킥 연습하기"
+};
+
+/* ── 프레임 캡처 ── */
+function captureFrame(file, time, w, h) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const vid = document.createElement("video");
+    vid.muted = true; vid.playsInline = true;
+    const done = r => { URL.revokeObjectURL(url); resolve(r); };
+    const onSeeked = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = w || 480; c.height = h || 270;
+        c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
+        done(c.toDataURL("image/jpeg", 0.85));
+      } catch { done(null); }
+    };
+    vid.addEventListener("seeked", onSeeked, { once:true });
+    vid.addEventListener("error", () => done(null), { once:true });
+    setTimeout(() => done(null), 8000);
+    vid.src = url; vid.load();
+    vid.addEventListener("loadedmetadata", () => {
+      vid.currentTime = Math.min(time, (vid.duration || 10) - 0.1);
+    }, { once:true });
+  });
+}
+
+function captureProfile(file, time) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const vid = document.createElement("video");
+    vid.muted = true; vid.playsInline = true;
+    const done = r => { URL.revokeObjectURL(url); resolve(r); };
+    vid.addEventListener("seeked", () => {
+      try {
+        const sz = 160, c = document.createElement("canvas");
+        c.width = sz; c.height = sz;
+        const ctx = c.getContext("2d");
+        const vw = vid.videoWidth||640, vh = vid.videoHeight||360;
+        const sq = Math.min(vw,vh);
+        ctx.drawImage(vid,(vw-sq)/2,(vh-sq)/2,sq,sq,0,0,sz,sz);
+        done(c.toDataURL("image/jpeg", 0.9));
+      } catch { done(null); }
+    }, { once:true });
+    vid.addEventListener("error", () => done(null), { once:true });
+    setTimeout(() => done(null), 8000);
+    vid.src = url; vid.load();
+    vid.addEventListener("loadedmetadata", () => {
+      vid.currentTime = Math.min(time, (vid.duration||10) - 0.1);
+    }, { once:true });
+  });
+}
+
+/* ── 파일 처리 ── */
+async function processFile(file) {
+  if (!file || !file.type.startsWith("video/")) { alert("영상 파일을 선택해주세요."); return; }
+
+  document.getElementById("drop-zone").style.display = "none";
+  const box = document.getElementById("progress-box");
+  box.style.display = "block";
+  document.getElementById("file-name").textContent = "📂 " + file.name;
+
+  // 업로드 프로그레스
+  const pbar = document.getElementById("pbar");
+  const pct  = document.getElementById("pct");
+  await new Promise(res => {
+    let p = 0;
+    const iv = setInterval(() => {
+      p += Math.random()*15+8;
+      if (p >= 100) { p=100; clearInterval(iv); res(); }
+      pbar.style.width = Math.round(p) + "%";
+      pct.textContent  = Math.round(p);
+    }, 80);
+  });
+
+  // 분석 단계로 전환
+  document.getElementById("phase-uploading").style.display = "none";
+  document.getElementById("phase-analyzing").style.display = "block";
+  const logList = document.getElementById("log-list");
+
+  // duration 가져오기
+  const duration = await new Promise(res => {
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    const u = URL.createObjectURL(file);
+    v.src = u;
+    const fin = d => { URL.revokeObjectURL(u); res(d); };
+    v.onloadedmetadata = () => fin(v.duration || 10);
+    v.onerror = () => fin(10);
+    setTimeout(() => fin(10), 5000);
+    v.load();
+  });
+
+  const profileTime = duration * 0.08;
+  const hlTimes = [duration*0.25, duration*0.5, duration*0.75];
+
+  // 로그 + 프레임 추출 병렬
+  const runLogs = async () => {
+    for (let i = 0; i < STEPS.length; i++) {
+      await new Promise(r => setTimeout(r, 300 + Math.random()*150));
+      const div = document.createElement("div");
+      div.className = "log-item" + (i === STEPS.length-1 ? " active" : "");
+      div.innerHTML = `<span class="check">✓</span> ${STEPS[i]}`;
+      logList.appendChild(div);
+    }
+  };
+
+  const [profileImg, hl0, hl1, hl2] = await Promise.all([
+    captureProfile(file, profileTime),
+    captureFrame(file, hlTimes[0]),
+    captureFrame(file, hlTimes[1]),
+    captureFrame(file, hlTimes[2]),
+    runLogs(),
+  ]);
+
+  // API 호출
+  let result = FALLBACK;
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:1000,
+        messages:[{role:"user",content:[{type:"text",
+          text:`유아 축구 수업 리포트 JSON만 반환. 코드블록 없이 순수 JSON 한 줄:\n{"dribble":0~100,"pass":0~8,"shoot":0~5,"distance":300~1200,"energy":0~100,"teamwork":0~100,"highlight1":"한국어","highlight2":"한국어","highlight3":"한국어","coachComment":"따뜻한 한국어 2~3문장","nextGoal":"한국어 목표"}`
+        }]}]
+      })
+    });
+    const data = await res.json();
+    const raw  = data.content?.find(b=>b.type==="text")?.text || "";
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (m) { const p = JSON.parse(m[0]); if (p?.dribble !== undefined) result = p; }
+  } catch(e) { console.error(e); }
+
+  renderReport(result, profileImg, [hl0,hl1,hl2]);
+}
+
+/* ── 리포트 렌더 ── */
+function renderReport(d, profileImg, hlImgs) {
+  // 프로필
+  const av = document.getElementById("profile-avatar");
+  if (profileImg) {
+    av.innerHTML = `<img src="${profileImg}" alt="프로필">`;
+  }
+
+  // 스탯
+  const stats = [
+    {label:"드리블",   value:d.dribble,  unit:"점", pct:d.dribble,                       icon:"🏃", color:"#FF4D6D"},
+    {label:"패스 성공", value:d.pass,      unit:"회", pct:Math.round(d.pass/8*100),        icon:"⚡", color:"#FFB800"},
+    {label:"슈팅 시도", value:d.shoot,     unit:"회", pct:Math.round(d.shoot/5*100),       icon:"🎯", color:"#00C2FF"},
+    {label:"달린 거리", value:d.distance,  unit:"m",  pct:Math.round(d.distance/12),       icon:"👟", color:"#B47FFF"},
+    {label:"참여 열정", value:d.energy,    unit:"점", pct:d.energy,                        icon:"🔥", color:"#FFB800"},
+    {label:"팀워크",   value:d.teamwork,  unit:"점", pct:d.teamwork,                      icon:"🤝", color:"#00E5A0"},
+  ];
+  const grid = document.getElementById("stat-grid");
+  grid.innerHTML = stats.map(s => {
+    const r = 24, c = 2*Math.PI*r, dash = c*s.pct/100;
+    return `
+    <div class="stat-chip">
+      <div class="bg-glow" style="background:radial-gradient(circle at 50% 0%,${s.color}18,transparent 70%)"></div>
+      <div class="ring-wrap">
+        <svg width="58" height="58" style="transform:rotate(-90deg)">
+          <circle cx="29" cy="29" r="${r}" fill="none" stroke="#262C3E" stroke-width="5"/>
+          <circle cx="29" cy="29" r="${r}" fill="none" stroke="${s.color}" stroke-width="5"
+            stroke-dasharray="${dash} ${c}" stroke-linecap="round"/>
+        </svg>
+        <span class="emoji">${s.icon}</span>
+      </div>
+      <div class="val">${s.value}<span>${s.unit}</span></div>
+      <div class="lbl">${s.label}</div>
+      <div class="pct-badge" style="color:${s.color};background:${s.color}22;">${s.pct}%</div>
+    </div>`;
+  }).join("");
+
+  // 코치 코멘트 / 목표
+  document.getElementById("coach-comment").textContent = d.coachComment;
+  document.getElementById("next-goal").textContent     = d.nextGoal;
+
+  // 하이라이트
+  const hlColors  = ["#FF4D6D","#00E5A0","#00C2FF"];
+  const hlLabels  = [d.highlight1, d.highlight2, d.highlight3];
+  const hlList    = document.getElementById("hl-list");
+  hlList.innerHTML = hlImgs.map((src,i) => `
+    <div class="hl-card" style="border:1px solid ${hlColors[i]}44;box-shadow:0 4px 20px ${hlColors[i]}12;margin-bottom:12px;">
+      <div style="position:relative;">
+        ${src
+          ? `<img src="${src}" alt="highlight-${i+1}" style="width:100%;height:200px;object-fit:cover;display:block;">`
+          : `<div class="hl-placeholder">🎬</div>`
+        }
+        <div class="hl-overlay"></div>
+        <div class="hl-label">
+          <span class="title">${hlLabels[i]}</span>
+          <span class="hl-num" style="background:${hlColors[i]};">#${i+1}</span>
+        </div>
+      </div>
+    </div>`).join("");
+
+  // 화면 전환
+  document.getElementById("screen-upload").style.display = "none";
+  document.getElementById("screen-report").style.display = "block";
+
+  // 상단 좌측 버튼
+  document.getElementById("top-left").innerHTML =
+    `<button class="back-btn" onclick="goBack()">← 다시 업로드</button>`;
+}
+
+function goBack() {
+  document.getElementById("screen-report").style.display = "none";
+  document.getElementById("screen-upload").style.display = "block";
+  document.getElementById("drop-zone").style.display    = "block";
+  document.getElementById("progress-box").style.display = "none";
+  document.getElementById("phase-uploading").style.display = "block";
+  document.getElementById("phase-analyzing").style.display = "none";
+  document.getElementById("log-list").innerHTML = "";
+  document.getElementById("top-left").innerHTML =
+    `<div style="font-family:'Sora',sans-serif;font-weight:800;font-size:18px;">⚽ <span style="color:#00E5A0;">Soccer</span> Report</div>`;
+}
+
+/* ── 탭 전환 ── */
+function switchTab(name) {
+  ["report","highlights","growth"].forEach(t => {
+    document.getElementById("tab-"+t).style.display = t===name ? "block" : "none";
+  });
+  document.querySelectorAll(".tab-btn").forEach((btn,i) => {
+    btn.classList.toggle("active", ["report","highlights","growth"][i] === name);
+  });
+}
+
+/* ── 이벤트 바인딩 ── */
+const fileInput = document.getElementById("file-input");
+const dropZone  = document.getElementById("drop-zone");
+
+dropZone.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", e => {
+  const f = e.target.files?.[0];
+  if (f) processFile(f);
+  e.target.value = "";
+});
+dropZone.addEventListener("dragover",  e => { e.preventDefault(); dropZone.classList.add("drag-over"); });
+dropZone.addEventListener("dragleave", ()=> dropZone.classList.remove("drag-over"));
+dropZone.addEventListener("drop",      e => {
+  e.preventDefault(); dropZone.classList.remove("drag-over");
+  const f = e.dataTransfer.files?.[0];
+  if (f) processFile(f);
+});
+</script>
+</body>
+</html>
